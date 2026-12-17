@@ -1,24 +1,35 @@
-# RayneX Store — Supabase-connected source package
+# RayneX Store — Final source package
 
-## Netlify deployment (GitHub import)
-1. Upload this entire folder to a GitHub repository.
-2. In Netlify choose **Add new project → Import an existing project → GitHub** and select that repository.
-3. Build command: `npm run build`; publish directory: `dist`.
-4. In Netlify Site configuration → Environment variables, add:
-   - `VITE_SUPABASE_URL` = your Supabase Project URL
-   - `VITE_SUPABASE_ANON_KEY` = your Supabase Publishable/anon key
-5. Deploy, then use the Admin button and sign in with the Supabase Auth admin user.
+Premium black-and-white, bilingual (Bangla/English) single-vendor storefront for Netlify + Supabase.
 
-## Supabase tables expected
-- `products`: id, name, category, price, stock, image, tag, active, created_at
-- `orders`: id, order_number, customer, phone, address, items (jsonb), total, shipping, payment, status, created_at
-- `delivery_settings`: id, inside_dhaka, outside_dhaka, free_delivery, updated_at
+## Already configured in this project
+- Supabase client reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Netlify environment variables.
+- Product catalogue reads from `public.products`.
+- Checkout creates orders in `public.orders`.
+- Admin sign-in uses Supabase Auth; admin product/order/delivery actions rely on Supabase RLS policies.
+- Delivery settings read/write `public.delivery_settings`.
+- Netlify SPA redirect is included in `netlify.toml`.
 
-Enable RLS and apply the admin-only policies already configured in your Supabase project. Public storefront needs SELECT on active products, INSERT on orders, and SELECT on delivery settings. Admin email policies should restrict product/order/settings management to `rynexx4@gmail.com`.
+## Netlify build settings
+- Build command: `npm run build`
+- Publish directory: `dist`
+
+## Required Netlify environment variables
+Set these in Netlify → Site configuration → Environment variables:
+- `VITE_SUPABASE_URL` = your Supabase Project URL
+- `VITE_SUPABASE_ANON_KEY` = your Supabase publishable/anon key
+
+Never put the Supabase `service_role` key in frontend code or Netlify frontend variables.
+
+## Expected Supabase tables
+The project expects the RayneX Store SQL setup already run in Supabase:
+- `products`: `id`, `name`, `category`, `price`, `stock`, `image`, `tag`, `active`, `created_at`
+- `orders`: `id`, `order_number`, `customer`, `phone`, `address`, `items` (jsonb), `total`, `shipping`, `payment`, `status`, `created_at`
+- `delivery_settings`: `id`, `inside_dhaka`, `outside_dhaka`, `free_delivery`, `updated_at`
+
+Public access should be limited to viewing active products, viewing delivery settings, and inserting orders. Admin read/write operations must be protected by RLS policies restricted to the intended admin account. Confirm policies in Supabase before accepting live orders.
 
 ## Important limitations
-- This is a source package; Netlify must build it from GitHub (do not use Netlify Drop on the source folder).
-- bKash/Nagad are payment-method labels only; online payment gateway processing is not integrated.
-- Product image URLs are supported; file upload/storage is not integrated.
-- Before public launch, test checkout, RLS policies, admin CRUD and order status updates on the deployed site.
-- Never expose a Supabase service-role key in the frontend. Use only the publishable/anon key.
+- bKash and Nagad are currently saved as payment-method selections on an order. This package does not process online payments; a merchant account and payment-gateway API integration are required for that.
+- This is a source ZIP for GitHub/Netlify, not a prebuilt `dist` folder. Netlify builds it using the settings above.
+- Build could not be verified in this environment because dependency installation timed out. After replacing the GitHub repository contents, let Netlify run the build and check its deploy log before sharing the store publicly.
